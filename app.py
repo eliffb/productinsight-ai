@@ -78,7 +78,7 @@ if DEMO_MODE:
     st.info(
         "Public demo over a small fictional-scale catalogue (51 products). Gemini-backed answers are limited per "
         "visitor and per day; beyond that (or when no API key is configured) the app answers in keyword mode "
-        "(BM25 + rule-based filters, no LLM). Source: github.com/elifbarlik/productinsight-ai"
+        "(BM25 + rule-based filters, no LLM). Source: github.com/eliffb/productinsight-ai"
     )
 
 if "messages" not in st.session_state:
