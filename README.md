@@ -4,6 +4,8 @@ Hybrid (keyword + semantic + visual) product search and a grounded shopping assi
 
 **Stack:** Python · Google Gemini (embeddings + LLM) · FAISS · BM25 · CLIP · Pydantic · FastAPI · Streamlit · pytest · Docker · GitHub Actions
 
+**Live demo: <https://shop.elifbarlik.dev>**: chat over a 51-product catalogue. Gemini-backed answers are limited per visitor and per day; beyond that (or without an API key) it answers in keyword mode (BM25 + rule-based filters). The REST API is not exposed publicly because it has no authentication.
+
 ## How it works
 
 ```
@@ -55,6 +57,8 @@ pip install -r requirements-dev.txt && ruff check . && pytest      # 45 offline 
 docker compose up --build
 ```
 
+The public deployment (`deploy/`) runs only the Streamlit UI in a read-only, memory-limited container behind a reverse proxy. `DEMO_MODE=1` meters Gemini use per IP and per day (`src/demo_guard.py`) and degrades to keyword mode instead of failing.
+
 Without an API key or index the app runs in offline mode (BM25 + rule-based filters), which is what CI uses.
 
 ## Security notes
@@ -69,5 +73,5 @@ Without an API key or index the app runs in offline mode (BM25 + rule-based filt
 
 - Tiny catalogue (51 women's ethnic-wear products); semantic-query labels are heuristic.
 - No product images ship with the repo, so the CLIP/image index is empty and **image search is implemented but untested**. Size charts are displayed, not used for ranking.
-- Docker build and CI have not been run end to end. Streamlit calls the retrieval layer directly instead of the REST API.
+- The Docker image builds and runs on an ARM server (the live demo) and CI is green. Streamlit calls the retrieval layer directly instead of the REST API.
 - Indexes from the older L2 version are rejected; rebuild with `python build_index.py`.
