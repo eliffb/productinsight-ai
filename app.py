@@ -5,7 +5,8 @@ import pandas as pd
 import streamlit as st
 
 from src.config import currency_symbol
-from src.factory import build_rag
+from src.demo_guard import DemoGuard
+from src.factory import build_offline_rag, build_rag
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
@@ -15,6 +16,35 @@ st.set_page_config(page_title="ProductInsight AI", page_icon="🛍️", layout="
 @st.cache_resource
 def load_rag():
     return build_rag()
+
+
+@st.cache_resource
+def load_offline_rag():
+    return build_offline_rag()
+
+
+# Public demo (DEMO_MODE=1): LLM-backed answers are metered per IP / per day; beyond that the app degrades to
+# the offline retriever instead of failing. See src/demo_guard.py.
+DEMO_MODE = os.getenv("DEMO_MODE") == "1"
+MAX_QUERY_CHARS = int(os.getenv("DEMO_MAX_QUERY_CHARS", "200"))
+
+
+@st.cache_resource
+def load_guard():
+    return DemoGuard(
+        os.getenv("DEMO_STATE_PATH", ".cache/demo_state.json"),
+        per_ip_daily=int(os.getenv("DEMO_LLM_PER_IP_DAILY", "15")),
+        global_daily=int(os.getenv("DEMO_LLM_GLOBAL_DAILY", "300")),
+    )
+
+
+def client_ip():
+    """Caddy sets X-Forwarded-For; nothing else can reach the container."""
+    try:
+        fwd = st.context.headers.get("X-Forwarded-For", "")
+    except Exception:  # noqa: BLE001 - older Streamlit / no request context
+        return None
+    return fwd.split(",")[0].strip() or None
 
 
 rag = load_rag()
@@ -44,6 +74,12 @@ if st.sidebar.button("Clear conversation"):
 
 st.title("🛍️ ProductInsight AI")
 st.caption("Conversational product search for ethnic wear: ask follow-ups like “cheaper ones” or “in blue”.")
+if DEMO_MODE:
+    st.info(
+        "Public demo over a small fictional-scale catalogue (51 products). Gemini-backed answers are limited per "
+        "visitor and per day; beyond that (or when no API key is configured) the app answers in keyword mode "
+        "(BM25 + rule-based filters, no LLM). Source: github.com/elifbarlik/productinsight-ai"
+    )
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
@@ -118,15 +154,24 @@ for n, msg in enumerate(st.session_state.messages):
         if show_debug and msg.get("debug"):
             render_debug(msg["debug"])
 
-if query := st.chat_input("What are you looking for? e.g. “red anarkali under ₹6000”"):
+if query := st.chat_input(
+    "What are you looking for? e.g. “red anarkali under ₹6000”", max_chars=MAX_QUERY_CHARS if DEMO_MODE else None
+):
     history = [{"role": m["role"], "content": m["content"]} for m in st.session_state.messages]
     st.session_state.messages.append({"role": "user", "content": query})
     with st.chat_message("user"):
         st.markdown(query)
 
     with st.chat_message("assistant"):
+        active = rag
+        if DEMO_MODE and rag.llm is not None and not load_guard().allow(client_ip()):
+            active = load_offline_rag()
+            st.caption("Daily Gemini budget reached for this demo or for you: answering in keyword mode (no LLM).")
         with st.spinner("Searching catalog…"):
-            resp = rag.answer(query, history=history, k=k, mode=mode, use_filter=use_filter, use_image=use_image)
+            resp = active.answer(
+                query, history=history[-6:] if DEMO_MODE else history, k=k,
+                mode=mode if active is rag else "bm25", use_filter=use_filter, use_image=use_image and active is rag,
+            )
         st.markdown(resp.message)
         render_products(resp.hits, "new")
         debug = {
