@@ -50,6 +50,8 @@ def with_retry(fn: Callable, attempts: int = 4, base_delay: float = 1.0):
             return fn()
         except Exception as exc:  # noqa: BLE001 - SDK raises many exception types
             last = exc
+            if getattr(exc, "code", None) in (400, 401, 402, 403):  # retrying cannot fix these
+                break
             if i < attempts - 1:
                 delay = base_delay * (2**i)
                 log.warning("API call failed (%s); retry %d in %.1fs", exc, i + 1, delay)

@@ -39,6 +39,9 @@ min_similarity = float(_get("MIN_SIMILARITY", "0.65"))
 retrieval_k = int(_get("RETRIEVAL_K", "5"))
 candidate_pool = int(_get("CANDIDATE_POOL", "30"))
 rrf_k = int(_get("RRF_K", "60"))
+dense_weight = float(_get("DENSE_WEIGHT", "1.0"))  # weight of dense vs BM25 in the fusion
+image_weight = float(_get("IMAGE_WEIGHT", "0.5"))  # weight of CLIP text-to-image matches in the fusion
+text_image_min = float(_get("TEXT_IMAGE_MIN", "0.0"))  # weakest CLIP text-to-image match that counts
 default_search_mode = _get("SEARCH_MODE", "hybrid")  # bm25 | dense | hybrid
 faiss_index_type = _get("FAISS_INDEX_TYPE", "flat")  # flat | hnsw
 

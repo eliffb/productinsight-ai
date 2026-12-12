@@ -34,7 +34,7 @@ from src.retriever import Retriever
 QUERIES = Path("eval/queries.jsonl")
 RESULTS = Path("eval/results")
 ALL_CONFIGS = ["bm25", "bm25+filter", "dense", "dense+filter", "hybrid", "hybrid+filter"]
-TYPES = ["attribute", "feature", "combined", "semantic"]
+TYPES = ["attribute", "feature", "combined", "semantic", "turkish"]
 
 
 def load_queries() -> List[dict]:
@@ -44,6 +44,13 @@ def load_queries() -> List[dict]:
 def build_retriever_for_eval(min_sim: float = None):
     """Returns (retriever, dense_ok). Falls back to BM25-only when no index/key."""
     kwargs = {} if min_sim is None else {"min_sim": min_sim}
+    if os.path.exists(metadata_path) and (not gemini_api_key or os.getenv("EVAL_OFFLINE")):
+        from src.factory import build_offline_rag
+
+        retriever = build_offline_rag().retriever
+        if min_sim is not None:
+            retriever.min_sim = min_sim
+        return retriever, False
     if gemini_api_key and os.path.exists(metadata_path):
         from src.embedding_utils import GeminiEmbedder
         from src.vector_store import IndexFormatError, MultimodalVectorStore
@@ -61,10 +68,11 @@ def build_retriever_for_eval(min_sim: float = None):
 
 def evaluate(retriever: Retriever, queries: List[dict], config: str, k: int = 10) -> dict:
     mode, _, flag = config.partition("+")
-    use_filter = flag == "filter"
+    flags = flag.split("+")
+    use_filter = "filter" in flags
     per_query = []
     for q in queries:
-        result = retriever.search(q["query"], k=k, mode=mode, use_filter=use_filter)
+        result = retriever.search(q["query"], k=k, mode=mode, use_filter=use_filter, use_image="image" in flags)
         ranked = [p.product_id for p in result.products]
         rel = set(q["relevant"])
         row = {"query": q["query"], "type": q["type"], "ranked": ranked, "n_relevant": len(rel)}
@@ -107,7 +115,7 @@ def summarize(per_query: List[dict]) -> dict:
 
 def to_markdown(results: List[dict], skipped: List[str], n_queries: int) -> str:
     lines = [
-        f"Evaluation over {n_queries} queries (`eval/queries.jsonl`); "
+        f"Evaluation over {n_queries} queries (`{QUERIES.as_posix()}`); "
         "P@5 / Recall@10 / MRR / nDCG@10 averaged over positive queries; "
         "`neg-reject` = share of out-of-catalogue queries answered with no results.",
         "",
@@ -184,13 +192,16 @@ def judge_answers(retriever: Retriever, queries: List[dict]):
 
 
 def main():
+    global QUERIES
     ap = argparse.ArgumentParser()
     ap.add_argument("--configs", default=",".join(ALL_CONFIGS))
     ap.add_argument("--k", type=int, default=10)
     ap.add_argument("--sweep-threshold", action="store_true")
     ap.add_argument("--judge", action="store_true")
     ap.add_argument("--out", default="latest")
+    ap.add_argument("--queries", default=str(QUERIES), help="e.g. eval/shop_queries.jsonl for the shop catalogue")
     args = ap.parse_args()
+    QUERIES = Path(args.queries)
 
     queries = load_queries()
     if args.sweep_threshold:

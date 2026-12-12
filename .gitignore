@@ -51,3 +51,7 @@ Thumbs.db
 .pytest_cache/
 .ruff_cache/
 eval/results/ci.*
+
+# Third-party product photos: deployed to the demo server only, never committed
+src/data/shop/images/
+embeddings/shop/

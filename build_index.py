@@ -6,12 +6,15 @@
 import argparse
 import os
 
+import numpy as np
+
 from src.config import (
     faiss_image_path,
     faiss_table_path,
     faiss_text_path,
     metadata_path,
     product_csv_path,
+    text_embedding_dim,
 )
 from src.data_pipeline import DataPipeline
 from src.embedding_utils import ClipEmbedder, GeminiEmbedder, clip_available, embed_table
@@ -21,10 +24,18 @@ from src.vector_store import IndexFormatError, MultimodalVectorStore
 log = get_logger("build_index")
 
 
+class _NoText:
+    """Zero text vectors, so an index can be built without any API call."""
+
+    def embed_documents(self, texts):
+        return np.zeros((len(texts), text_embedding_dim), dtype="float32")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--rebuild", action="store_true", help="ignore any existing index")
     parser.add_argument("--no-clip", action="store_true", help="skip image embeddings")
+    parser.add_argument("--images-only", action="store_true", help="no Gemini calls: CLIP vectors only")
     args = parser.parse_args()
 
     store = None
@@ -43,12 +54,13 @@ def main():
 
     pipeline = DataPipeline(
         product_csv_path,
-        embedder=GeminiEmbedder(),
+        embedder=_NoText() if args.images_only else GeminiEmbedder(),
         clip_embedder=ClipEmbedder() if use_clip else None,
         store=store,
-        table_embed_fn=embed_table,
+        table_embed_fn=None if args.images_only else embed_table,
     )
     vector_store = pipeline.build_index()
+    os.makedirs(os.path.dirname(metadata_path) or ".", exist_ok=True)
     vector_store.save(faiss_text_path, faiss_image_path, faiss_table_path, metadata_path)
     log.info("saved index: %d products -> %s", len(vector_store), faiss_text_path)
 
