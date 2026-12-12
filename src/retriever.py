@@ -4,7 +4,8 @@ from typing import Dict, List, Optional, Sequence
 
 import numpy as np
 
-from src.config import candidate_pool, min_similarity, rrf_k
+from src.config import candidate_pool, dense_weight, min_similarity, rrf_k, text_image_min
+from src.config import image_weight as default_image_weight
 from src.lexical import BM25Index, tokenize
 from src.logging_utils import get_logger, timed
 from src.models import Product
@@ -69,7 +70,8 @@ class Retriever:
         min_sim: float = min_similarity,
         pool: int = candidate_pool,
         rrf_constant: int = rrf_k,
-        image_weight: float = 0.5,
+        image_weight: float = default_image_weight,
+        image_min: float = text_image_min,
     ):
         self.products = list(products)
         self.store = store
@@ -82,6 +84,7 @@ class Retriever:
         self.pool = pool
         self.rrf_constant = rrf_constant
         self.image_weight = image_weight
+        self.image_min = image_min
         self.bm25 = BM25Index([p.embedding_text() for p in self.products])
 
     @property
@@ -127,6 +130,15 @@ class Retriever:
         rankings: Dict[str, List[int]] = {}
         raw_scores: Dict[str, Dict[int, float]] = {}
 
+        query_vector = None
+        if mode in ("dense", "hybrid"):
+            try:
+                with timed(timings, "embed_ms"):
+                    query_vector = self.embedder.embed_query(semantic)
+            except Exception as exc:  # noqa: BLE001 - no quota / network: keyword search still works
+                log.warning("query embedding failed (%s); using keyword search", type(exc).__name__)
+                mode = "bm25"
+
         if mode in ("bm25", "hybrid"):
             # Match only the words the filters did not already consume; if nothing is left
             # (e.g. "black kurta"), rank the filtered candidates with the full query.
@@ -139,19 +151,17 @@ class Retriever:
             raw_scores["bm25"] = dict(found)
 
         if mode in ("dense", "hybrid"):
-            with timed(timings, "embed_ms"):
-                q_emb = self.embedder.embed_query(semantic)
             with timed(timings, "dense_ms"):
                 found = self.store.search_text(
-                    q_emb, k=self.pool, allowed=allowed, min_score=self.min_sim
+                    query_vector, k=self.pool, allowed=allowed, min_score=self.min_sim
                 )
             rankings["dense"] = [i for i, _ in found]
             raw_scores["dense"] = dict(found)
 
-        if use_image and self.image_search_available and mode != "bm25":
+        if use_image and self.image_search_available:
             with timed(timings, "image_ms"):
                 clip_q = self.clip_embedder.embed_text(semantic)
-                found = self.store.search_image(clip_q, k=self.pool, allowed=allowed)
+                found = self.store.search_image(clip_q, k=self.pool, allowed=allowed, min_score=self.image_min)
             rankings["image"] = [i for i, _ in found]
             raw_scores["image"] = dict(found)
 
@@ -161,7 +171,7 @@ class Retriever:
                 fused = [(i, raw_scores[name][i]) for i in ranked]
             else:
                 fused = reciprocal_rank_fusion(
-                    rankings, {"image": self.image_weight}, self.rrf_constant
+                    rankings, {"image": self.image_weight, "dense": dense_weight}, self.rrf_constant
                 )
 
         hits = [

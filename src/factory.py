@@ -46,9 +46,11 @@ def build_retriever(
 
     if store is not None:
         clip = ClipEmbedder() if clip_available() else None
+        # an index built with --images-only has no text vectors: keyword search + photo search
+        has_text = store.text_index.ntotal > 0 and bool(store.text_index.reconstruct(0).any())
         return Retriever(
-            store.metadata, store=store, embedder=GeminiEmbedder(), parser=parser,
-            clip_embedder=clip, mode=mode,
+            store.metadata, store=store, embedder=GeminiEmbedder() if has_text else None, parser=parser,
+            clip_embedder=clip, mode=mode if has_text else "bm25",
         )
 
     if not allow_offline:
@@ -72,6 +74,15 @@ def build_rag(mode: Optional[str] = None) -> ProductRAG:
 
 
 def build_offline_rag() -> ProductRAG:
-    """BM25 + rule-based parser, never calls an API. Used by the public demo when its Gemini budget is spent."""
+    """BM25 + rule-based parser, never calls a paid API (local CLIP may still help).
+    Used by the public demo when its Gemini budget is spent."""
+    if clip_available() and os.path.exists(metadata_path):
+        try:
+            store = MultimodalVectorStore.load(faiss_text_path, faiss_image_path, faiss_table_path, metadata_path)
+            retriever = Retriever(store.metadata, store=store, clip_embedder=ClipEmbedder(),
+                                  parser=RuleBasedParser(), mode="bm25")
+            return ProductRAG(retriever, llm=None)
+        except IndexFormatError as exc:
+            log.warning("%s", exc)
     catalog = ProductCatalog(product_csv_path)
     return ProductRAG(Retriever(catalog.products, parser=RuleBasedParser(), mode="bm25"), llm=None)

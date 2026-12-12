@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ProductInsight Shop</title>
+  <meta name="description" content="A demo clothing shop with a grounded AI shopping assistant and photo search.">
+  <link rel="stylesheet" href="/static/shop.css">
+  <script src="/static/shop.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">ProductInsight <span>Shop</span></a>
+    <input id="search" type="search" autocomplete="off">
+    <button id="favs" class="ghost" type="button" aria-pressed="false">♡ <b id="fav-count">0</b></button>
+    <button id="lang" class="ghost" type="button">TR</button>
+  </header>
+
+  <div class="layout">
+    <main>
+      <nav id="cats" class="chips" aria-label="Categories"></nav>
+      <div class="toolbar">
+        <span id="count"></span>
+        <label><span data-t="color"></span> <select id="color"></select></label>
+        <label><span data-t="sort"></span>
+          <select id="sort">
+            <option value="featured" data-t="featured"></option>
+            <option value="low" data-t="priceLow"></option>
+            <option value="high" data-t="priceHigh"></option>
+          </select>
+        </label>
+      </div>
+      <div id="picks" class="picks" hidden><span id="picks-text"></span> <button id="picks-clear" type="button" data-t="showAll"></button></div>
+      <div id="grid" class="grid"></div>
+      <p id="empty" class="empty" hidden data-t="empty"></p>
+      <footer><p data-t="note"></p><p><a href="https://github.com/eliffb/productinsight-ai">GitHub</a> · <a href="https://elifbarlik.dev">elifbarlik.dev</a></p></footer>
+    </main>
+
+    <aside id="chat" aria-label="Assistant">
+      <div class="chat-head">
+        <strong data-t="assistant"></strong>
+        <button id="chat-reset" class="link" type="button" data-t="reset"></button>
+        <button id="chat-close" class="ghost" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="log" class="log" aria-live="polite"></div>
+      <div id="suggest" class="suggest"></div>
+      <form id="form">
+        <label class="photo" id="photo-label">📷<input id="photo" type="file" accept="image/*"></label>
+        <input id="msg" type="text" autocomplete="off">
+        <button type="submit" data-t="send"></button>
+      </form>
+      <p class="hint" data-t="dropHint"></p>
+    </aside>
+  </div>
+  <button id="chat-open" type="button" data-t="ask"></button>
+
+  <dialog id="modal">
+    <button class="ghost close" type="button" aria-label="Close">✕</button>
+    <div id="detail"></div>
+  </dialog>
+</body>
+</html>

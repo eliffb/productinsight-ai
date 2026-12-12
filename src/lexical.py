@@ -18,7 +18,7 @@ _STOPWORDS = {
     "inr", "rupees", "set", "sets",
 }
 # Light normalisation of catalogue vocabulary variants.
-_ALIASES = {"kurti": "kurta", "kurtis": "kurta", "kurtas": "kurta"}
+_ALIASES = {"kurti": "kurta", "kurtis": "kurta", "kurtas": "kurta", "pants": "trousers", "sari": "saree"}
 
 
 def stem(token: str) -> str:

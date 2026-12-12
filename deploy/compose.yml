@@ -1,32 +1,37 @@
 # Public demo (shop.<domain>). Lives in /opt/portfolio/shop/ next to a clone in ./repo.
-# Only the Streamlit UI runs; the REST API (no auth) is deliberately NOT deployed.
+# Runs the storefront (web.py), metered; the unmetered REST API (api.py) is deliberately NOT deployed.
 # Service name is unique on purpose: portfolio-edge is shared with other stacks (see WalletFlow note).
 name: productinsight-demo
 
 services:
   shop-ui:
     container_name: shop-ui
-    build: { context: ./repo }
+    build:
+      context: ./repo
+      args: { WITH_CLIP: "1" }   # local CLIP: photo search costs nothing
     image: productinsight:demo
     restart: unless-stopped
-    command:
-      - streamlit
-      - run
-      - app.py
-      - --server.port=8501
-      - --server.address=0.0.0.0
-      - --server.headless=true
-      - --browser.gatherUsageStats=false
-      - --server.maxUploadSize=1
+    command: [uvicorn, "web:app", --host, "0.0.0.0", --port, "8501", --no-server-header]
     env_file: .env
     environment:
       HOME: /tmp
       DEMO_MODE: "1"
+      PRODUCT_CSV_PATH: src/data/shop/catalog.csv
+      FAISS_TEXT_PATH: embeddings/shop/text.faiss
+      FAISS_IMAGE_PATH: embeddings/shop/image.faiss
+      FAISS_TABLE_PATH: embeddings/shop/table.faiss
+      METADATA_PATH: embeddings/shop/metadata.json
+      HF_HUB_OFFLINE: "1"
+      OMP_NUM_THREADS: "1"
+      TEXT_IMAGE_MIN: "0.25"       # tuned on eval/shop_queries.jsonl
+      IMAGE_WEIGHT: "0.7"
+      DENSE_WEIGHT: "2"
+      PHOTO_MIN_SIMILARITY: "0.7"
     networks: [portfolio-edge]
     volumes:
       - state:/app/.cache          # demo spend counters + embedding cache
       - embeddings:/app/embeddings # `docker compose run --rm shop-ui python build_index.py` once a demo key exists
-    mem_limit: 640m
+    mem_limit: 1500m
     cpus: 0.75
     pids_limit: 200
     read_only: true
@@ -34,7 +39,7 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/health', timeout=3)"]
       interval: 30s
       timeout: 5s
       retries: 3

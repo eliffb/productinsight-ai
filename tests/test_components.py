@@ -124,10 +124,15 @@ def test_price_parsing(query, lo, hi):
 
 def test_attribute_parsing_and_semantic_residual():
     p = RuleBasedParser().parse("navy blue kurta set for women under 4000")
-    assert p.colors == ["navy"] and p.categories == ["Kurta Set"]
+    assert p.colors == ["navy"] and p.categories == ["Ethnic Set", "Kurta Set"]
     assert p.gender == "Women" and p.max_price == 4000
     assert "4000" not in p.semantic_query
     assert RuleBasedParser().parse("red anarkali").lexical_query == "anarkali"
+
+
+def test_shop_categories_are_recognised():
+    assert RuleBasedParser().parse("black jacket under 3000").categories == ["Jacket"]
+    assert RuleBasedParser().parse("a red saree").categories == ["Saree"]
 
 
 def test_women_is_not_parsed_as_men():
@@ -151,7 +156,7 @@ def test_llm_parser_uses_schema_and_validates():
                    "gender": "women", "min_price": 5000, "max_price": 1000})
     p = GeminiQueryParser(llm).parse("cheap blue kurta set")
     assert p.parser == "llm" and p.colors == ["blue"]  # unknown colour dropped
-    assert p.categories == ["Kurta Set"] and p.gender == "Women"
+    assert p.categories == ["Ethnic Set", "Kurta Set"] and p.gender == "Women"
     assert (p.min_price, p.max_price) == (1000, 5000)  # swapped back into order
 
 

@@ -1,0 +1,44 @@
+{"query": "black jacket", "type": "attribute", "relevant": [18]}
+{"query": "black skirt", "type": "attribute", "relevant": [10]}
+{"query": "red skirt", "type": "attribute", "relevant": [17, 40]}
+{"query": "blue jeans", "type": "attribute", "relevant": [8, 48]}
+{"query": "peach saree", "type": "attribute", "relevant": [24]}
+{"query": "mustard puffer jacket", "type": "attribute", "relevant": [33, 43]}
+{"query": "pink blazer", "type": "attribute", "relevant": [19]}
+{"query": "green skirt", "type": "attribute", "relevant": [36]}
+{"query": "saree", "type": "attribute", "relevant": [24, 35, 51]}
+{"query": "shorts", "type": "attribute", "relevant": [6, 20, 23, 25]}
+{"query": "crop top", "type": "feature", "relevant": [9, 16, 26, 38, 45, 46]}
+{"query": "hooded sweatshirt", "type": "feature", "relevant": [5, 32, 34]}
+{"query": "sequin skirt", "type": "feature", "relevant": [15]}
+{"query": "polka dot", "type": "feature", "relevant": [3]}
+{"query": "faux leather biker", "type": "feature", "relevant": [18]}
+{"query": "plaid tartan mini", "type": "feature", "relevant": [17]}
+{"query": "velvet trousers", "type": "feature", "relevant": [12]}
+{"query": "tie dye joggers", "type": "feature", "relevant": [44]}
+{"query": "satin dress", "type": "feature", "relevant": [49]}
+{"query": "kurta with dupatta", "type": "feature", "relevant": [28, 30]}
+{"query": "tulle skirt", "type": "feature", "relevant": [36]}
+{"query": "denim shorts under 2000", "type": "combined", "relevant": [25]}
+{"query": "floral skirt", "type": "combined", "relevant": [21, 37]}
+{"query": "black saree", "type": "combined", "relevant": [35]}
+{"query": "yellow crop top", "type": "combined", "relevant": [9]}
+{"query": "purple trousers", "type": "combined", "relevant": [12, 44]}
+{"query": "something to wear to a wedding", "type": "semantic", "relevant": [7, 24, 28, 30, 35, 40]}
+{"query": "warm clothes for cold weather", "type": "semantic", "relevant": [5, 18, 22, 32, 33, 34, 43]}
+{"query": "comfortable clothes for lounging at home", "type": "semantic", "relevant": [6, 20, 31, 39, 44]}
+{"query": "formal look for the office", "type": "semantic", "relevant": [10, 19]}
+{"query": "traditional indian festive outfit", "type": "semantic", "relevant": [4, 7, 24, 28, 30, 35, 40, 51]}
+{"query": "something for a night out party", "type": "semantic", "relevant": [15, 49, 18, 46]}
+{"query": "gym or sporty casual bottoms", "type": "semantic", "relevant": [6, 31, 39, 44, 41]}
+{"query": "light outfit for a beach holiday", "type": "semantic", "relevant": [21, 23, 25, 6]}
+{"query": "siyah deri ceket", "type": "turkish", "relevant": [18]}
+{"query": "kırmızı etek", "type": "turkish", "relevant": [17, 40]}
+{"query": "düğünde giyebileceğim bir şey", "type": "turkish", "relevant": [7, 24, 28, 30, 35, 40]}
+{"query": "soğuk havada giyilecek mont", "type": "turkish", "relevant": [33, 43, 18]}
+{"query": "kot pantolon", "type": "turkish", "relevant": [8, 48, 41]}
+{"query": "men's running shoes", "type": "negative", "relevant": []}
+{"query": "wireless headphones", "type": "negative", "relevant": []}
+{"query": "laptop backpack", "type": "negative", "relevant": []}
+{"query": "wrist watch", "type": "negative", "relevant": []}
+{"query": "baby stroller", "type": "negative", "relevant": []}

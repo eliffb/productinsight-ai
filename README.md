@@ -6,6 +6,23 @@ Hybrid (keyword + semantic + visual) product search and a grounded shopping assi
 
 **Live demo: <https://shop.elifbarlik.dev>**: chat over a 51-product catalogue. Gemini-backed answers are limited per visitor and per day; beyond that (or without an API key) it answers in keyword mode (BM25 + rule-based filters). The REST API is not exposed publicly because it has no authentication.
 
+## Storefront (`web.py`)
+
+A shop with the assistant beside the product grid: filters, favourites, product pages with size charts and
+"similar pieces", chat that fills the grid, and search by photo. `uvicorn web:app` runs it.
+
+- **Catalogue:** `src/data/shop/catalog.csv`, 48 pieces whose names and descriptions were generated from the product
+  photos with Gemini; prices are fictional. The photos are third-party images and are not in this repository.
+- **Photo search** uses a local CLIP model (no API cost). On mirrored, cropped and re-compressed copies of the
+  catalogue photos the original ranked first for 47 of 48; unrelated pictures scored at most 0.64 against a 0.70 cut-off.
+- **Retrieval, measured** on `eval/shop_queries.jsonl` (44 self-written queries; weights and thresholds were tuned
+  on the same set, so read the numbers as indicative). nDCG@10: keyword search 0.86; BM25 + Gemini embeddings 0.90;
+  with CLIP text-to-image added (dense weight 2) 0.93. Semantic queries went from 0.53 to 0.74 and Turkish queries
+  from 0.66 to 0.85 against keyword search, with every out-of-catalogue query still rejected.
+- Index: `python build_index.py --rebuild` (add `--images-only` to build without any API call).
+
+The numbers further down were measured on the earlier text-only kurta catalogue (`src/data/product.csv`).
+
 ## How it works
 
 ```
