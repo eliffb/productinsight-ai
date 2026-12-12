@@ -1,0 +1,50 @@
+# Public demo (shop.<domain>). Lives in /opt/portfolio/shop/ next to a clone in ./repo.
+# Only the Streamlit UI runs; the REST API (no auth) is deliberately NOT deployed.
+# Service name is unique on purpose: portfolio-edge is shared with other stacks (see WalletFlow note).
+name: productinsight-demo
+
+services:
+  shop-ui:
+    container_name: shop-ui
+    build: { context: ./repo }
+    image: productinsight:demo
+    restart: unless-stopped
+    command:
+      - streamlit
+      - run
+      - app.py
+      - --server.port=8501
+      - --server.address=0.0.0.0
+      - --server.headless=true
+      - --browser.gatherUsageStats=false
+      - --server.maxUploadSize=1
+    env_file: .env
+    environment:
+      HOME: /tmp
+      DEMO_MODE: "1"
+    networks: [portfolio-edge]
+    volumes:
+      - state:/app/.cache          # demo spend counters + embedding cache
+      - embeddings:/app/embeddings # `docker compose run --rm shop-ui python build_index.py` once a demo key exists
+    mem_limit: 640m
+    cpus: 0.75
+    pids_limit: 200
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+networks:
+  portfolio-edge:
+    external: true
+
+volumes:
+  state:
+  embeddings:

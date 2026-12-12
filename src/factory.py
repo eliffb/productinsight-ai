@@ -69,3 +69,9 @@ def _maybe_llm():
 def build_rag(mode: Optional[str] = None) -> ProductRAG:
     llm = _maybe_llm()
     return ProductRAG(build_retriever(mode), llm=llm)
+
+
+def build_offline_rag() -> ProductRAG:
+    """BM25 + rule-based parser, never calls an API. Used by the public demo when its Gemini budget is spent."""
+    catalog = ProductCatalog(product_csv_path)
+    return ProductRAG(Retriever(catalog.products, parser=RuleBasedParser(), mode="bm25"), llm=None)
