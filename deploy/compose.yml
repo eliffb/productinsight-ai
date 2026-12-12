@@ -25,6 +25,7 @@ services:
       OMP_NUM_THREADS: "1"
       TEXT_IMAGE_MIN: "0.25"       # tuned on eval/shop_queries.jsonl
       IMAGE_WEIGHT: "0.7"
+      DENSE_WEIGHT: "2"
       PHOTO_MIN_SIMILARITY: "0.7"
     networks: [portfolio-edge]
     volumes:
